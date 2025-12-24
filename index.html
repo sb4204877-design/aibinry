@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Trader Pro</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(145deg, #0a0a1a, #121230, #0d0d25);
+      color: #e0e0ff;
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-bottom: 72px; /* Height of nav bar + safe space */
+    }
+
+    #app {
+      width: 100%;
+      min-height: 100vh;
+    }
+
+    .page {
+      display: none;
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+    }
+
+    .page.active {
+      display: block;
+      animation: fadeIn 0.6s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .typing-text {
+      font-size: 1.9rem;
+      margin: 2.2rem auto;
+      max-width: 750px;
+      line-height: 1.5;
+      min-height: 110px;
+      white-space: nowrap;
+      overflow: hidden;
+      border-right: 2.5px solid #00dbff;
+      animation: typing 4.5s steps(55, end), blink 0.8s step-end infinite;
+    }
+
+    @keyframes typing {
+      from { width: 0 }
+      to { width: 100% }
+    }
+
+    @keyframes blink {
+      0%, 100% { border-color: transparent; }
+      50% { border-color: #00dbff; }
+    }
+
+    .btn {
+      background: linear-gradient(45deg, #00dbff, #0077ff);
+      color: white;
+      border: none;
+      padding: 1rem 2.6rem;
+      font-size: 1.25rem;
+      font-weight: 600;
+      border-radius: 50px;
+      margin: 2rem auto;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 219, 255, 0.25);
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 25px rgba(0, 219, 255, 0.4);
+      background: linear-gradient(45deg, #00c8e6, #0066d6);
+    }
+
+    /* Live Signal Pulse */
+    .live-pulse {
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(0, 219, 255, 0.4); }
+      70% { box-shadow: 0 0 0 15px rgba(0, 219, 255, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(0, 219, 255, 0); }
+    }
+
+    .mic-circle {
+      width: 200px;
+      height: 200px;
+      background: rgba(10, 20, 40, 0.5);
+      border: 3px solid #00dbff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 2.8rem auto;
+      box-shadow: 0 10px 30px rgba(0, 219, 255, 0.15);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .mic-circle::before {
+      content: "";
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, transparent, #00dbff, transparent 30%);
+      animation: rotate 5s linear infinite;
+      z-index: -1;
+    }
+
+    @keyframes rotate {
+      to { transform: rotate(360deg); }
+    }
+
+    .mic-icon {
+      font-size: 4.8rem;
+      color: white;
+      text-shadow: 0 0 15px rgba(0, 219, 255, 0.6);
+    }
+
+    .card {
+      background: rgba(20, 25, 50, 0.7);
+      backdrop-filter: blur(10px);
+      border-radius: 18px;
+      padding: 1.7rem;
+      margin: 2.2rem auto;
+      max-width: 540px;
+      border: 1px solid rgba(0, 219, 255, 0.18);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    .card h3 {
+      color: #00dbff;
+      margin-bottom: 1rem;
+      font-size: 1.55rem;
+    }
+
+    .card p {
+      font-size: 1.15rem;
+      line-height: 1.65;
+    }
+
+    /* ✅ FIXED BOTTOM NAV BAR — now truly at bottom */
+    .nav-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 72px; /* Fixed height */
+      background: rgba(8, 10, 25, 0.94);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid rgba(0, 219, 255, 0.12);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 0 1rem;
+      z-index: 1000;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: #a0a8d0;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      padding: 8px 0;
+    }
+
+    .nav-item.active {
+      color: #00dbff;
+      transform: translateY(-4px);
+    }
+
+    .nav-item.active i {
+      transform: scale(1.15);
+    }
+
+    .nav-item:hover {
+      color: #66d9ff;
+    }
+
+    /* Smaller, elegant icons */
+    .nav-item i {
+      font-size: 1.45rem;
+      margin-bottom: 4px;
+      transition: all 0.3s ease;
+    }
+
+    /* Active item glow */
+    .nav-item.active i {
+      text-shadow: 0 0 12px rgba(0, 219, 255, 0.8);
+    }
+
+    .hidden-nav {
+      display: none !important;
+    }
+
+    .welcome-btn {
+      background: linear-gradient(45deg, #00f0ff, #00b0ff);
+      font-size: 1.35rem;
+      padding: 1.2rem 3rem;
+      margin-top: 2.8rem;
+      box-shadow: 0 8px 25px rgba(0, 240, 255, 0.35);
+    }
+
+    /* Responsive */
+    @media (max-width: 580px) {
+      .typing-text { font-size: 1.45rem; }
+      .mic-circle { width: 160px; height: 160px; }
+      .mic-icon { font-size: 3.8rem; }
+      .card { padding: 1.3rem; font-size: 1rem; }
+      .nav-item i { font-size: 1.3rem; }
+      .nav-item span { font-size: 0.72rem; }
+    }
+
+    /* Header styling */
+    h1 {
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(90deg, #00dbff, #7a51ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin: 1.8rem 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Page 1: Welcome -->
+    <div id="page1" class="page active">
+      <h1>Smart Trader Pro</h1>
+      <div id="typingContainer" class="typing-text">Welcome. I'm Alex — your AI trading assistant. Ready to guide you with real-time, high-probability signals.</div>
+      <button id="startBtn" class="btn welcome-btn">
+        <i class="fas fa-play-circle"></i> Start Session
+      </button>
+    </div>
+
+    <!-- Page 2: Explanation -->
+    <div id="page2" class="page">
+      <div class="typing-text" id="text2">
+        AI-powered analysis: pattern recognition, volume spikes, and sentiment fusion for precision trading.
+      </div>
+      <div class="card">
+        <img src="https://placehold.co/540x280/0b152a/00dbff?text=AI+Breakout+Pattern" 
+             alt="Pattern" style="width:100%; border-radius:14px; margin-bottom:1.1rem;">
+        <p>Bullish "Cup and Handle" on BTC/USD — confirmed by volume surge and RSI divergence.</p>
+      </div>
+      <button id="next2" class="btn"><i class="fas fa-arrow-right"></i> Next</button>
+    </div>
+
+    <!-- Page 3: Live Signal -->
+    <div id="page3" class="page">
+      <div class="mic-circle live-pulse">
+        <i class="fas fa-microphone mic-icon"></i>
+      </div>
+      <div class="card">
+        <h3><i class="fas fa-bolt" style="color:#ffcc00; margin-right:8px;"></i> LIVE SIGNAL</h3>
+        <p>
+          <strong>Currency:</strong> <span style="color:#00dbff">BTC/USD</span><br>
+          <strong>Duration:</strong> 5 min<br>
+          <strong>Direction:</strong> <span style="color:#34d399">BUY</span><br>
+          <strong>Entry:</strong> $61,240<br>
+          <strong>SL / TP:</strong> $60,980 / $61,850<br>
+          <strong>Confidence:</strong> <span style="color:#34d399">★★★★☆</span>
+        </p>
+      </div>
+      <div class="nav-bar">
+        <div class="nav-item" data-page="2"><i class="fas fa-info-circle"></i><span>Guide</span></div>
+        <div class="nav-item active" data-page="3"><i class="fas fa-bolt"></i><span>Live</span></div>
+        <div class="nav-item" data-page="4"><i class="fas fa-history"></i><span>History</span></div>
+        <div class="nav-item" data-page="5"><i class="fas fa-chart-bar"></i><span>Stats</span></div>
+      </div>
+    </div>
+
+    <!-- Page 4: History -->
+    <div id="page4" class="page">
+      <h2 style="font-size:2rem; margin:1.6rem 0; color:#00dbff;">Trade History</h2>
+      <div class="card" style="max-width:88%; margin:auto;">
+        <p>
+          ✅ <strong>BTC</strong> — BUY — +2.4%<br>
+          ❌ <strong>ETH</strong> — SELL — -0.9%<br>
+          ✅ <strong>XAU</strong> — BUY — +1.8%<br>
+          ✅ <strong>EUR</strong> — SELL — +1.2%
+        </p>
+      </div>
+      <div class="nav-bar">
+        <div class="nav-item" data-page="2"><i class="fas fa-info-circle"></i><span>Guide</span></div>
+        <div class="nav-item" data-page="3"><i class="fas fa-bolt"></i><span>Live</span></div>
+        <div class="nav-item active" data-page="4"><i class="fas fa-history"></i><span>History</span></div>
+        <div class="nav-item" data-page="5"><i class="fas fa-chart-bar"></i><span>Stats</span></div>
+      </div>
+    </div>
+
+    <!-- Page 5: Stats -->
+    <div id="page5" class="page">
+      <h2 style="font-size:2rem; margin:1.6rem 0; color:#00dbff;">Performance</h2>
+      <div class="card" style="max-width:88%; margin:auto;">
+        <p>
+          🎯 <strong>Win Rate:</strong> 88.6%<br>
+          📈 <strong>Avg. Profit:</strong> +1.52%<br>
+          ⏱️ <strong>Avg. Time:</strong> 5.8 min<br>
+          🔁 <strong>23 Wins / 3 Losses</strong>
+        </p>
+      </div>
+      <div class="nav-bar">
+        <div class="nav-item" data-page="2"><i class="fas fa-info-circle"></i><span>Guide</span></div>
+        <div class="nav-item" data-page="3"><i class="fas fa-bolt"></i><span>Live</span></div>
+        <div class="nav-item" data-page="4"><i class="fas fa-history"></i><span>History</span></div>
+        <div class="nav-item active" data-page="5"><i class="fas fa-chart-bar"></i><span>Stats</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let synth = window.speechSynthesis;
+    let voices = [];
+
+    function loadVoices() {
+      voices = synth.getVoices();
+    }
+
+    loadVoices();
+    if (speechSynthesis.onvoiceschanged !== undefined) {
+      speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    function speak(text) {
+      if (voices.length === 0) {
+        setTimeout(() => speak(text), 200);
+        return;
+      }
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      
+      // Prefer deep male voices
+      let voice = 
+        voices.find(v => v.lang.startsWith('en') && v.name.toLowerCase().includes('david')) ||
+        voices.find(v => v.lang.startsWith('en') && v.name.toLowerCase().includes('daniel')) ||
+        voices.find(v => v.lang === 'en-GB' && v.localService) ||
+        voices.find(v => v.lang.startsWith('en')) ||
+        voices[0];
+
+      utterance.voice = voice;
+      utterance.rate = 0.84;
+      utterance.pitch = 0.68; // deeper
+      utterance.volume = 1;
+      synth.speak(utterance);
+    }
+
+    function goToPage(pageNum) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      const page = document.getElementById(`page${pageNum}`);
+      if (page) {
+        page.classList.add('active');
+        
+        // Show/hide nav
+        const navBars = document.querySelectorAll('.nav-bar');
+        navBars.forEach(nav => {
+          nav.style.display = pageNum >= 3 ? 'flex' : 'none';
+        });
+
+        // Speak on key pages
+        if (pageNum === 2) {
+          setTimeout(() => speak("AI-powered analysis: pattern recognition, volume spikes, and sentiment fusion for precision trading."), 500);
+        } else if (pageNum === 3) {
+          setTimeout(() => speak("Live signal: Buy Bitcoin at sixty-one thousand two hundred forty. Stop loss: sixty thousand nine hundred eighty. Target: sixty-one thousand eight hundred fifty. High confidence."), 500);
+        }
+      }
+    }
+
+    // Events
+    document.getElementById('startBtn').addEventListener('click', () => {
+      speak("Welcome. I'm Alex — your AI trading assistant. Ready to deliver high-probability signals in real time.");
+      setTimeout(() => goToPage(2), 1400);
+    });
+
+    document.getElementById('next2').addEventListener('click', () => goToPage(3));
+
+    document.querySelectorAll('.nav-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const page = parseInt(item.getAttribute('data-page'));
+        goToPage(page);
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        item.classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>
+
